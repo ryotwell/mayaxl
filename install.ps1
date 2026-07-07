@@ -45,8 +45,9 @@ function Install-Binary {
     try {
         Invoke-WebRequest -Uri $drizzleUrl -OutFile $tmpDrizzle -UseBasicParsing -ErrorAction Stop
         # tar on Windows is built-in since PowerShell 5 (or use 7z as fallback)
-        tar -xzf $tmpDrizzle -C $INSTALL_DIR
-        Write-Success "Migrations extracted to $INSTALL_DIR\drizzle"
+        if (-not (Test-Path $DB_DIR)) { New-Item -ItemType Directory -Path $DB_DIR | Out-Null }
+        tar -xzf $tmpDrizzle -C $DB_DIR
+        Write-Success "Migrations extracted to $DB_DIR\drizzle"
     } catch {
         Write-Warn "drizzle.tar.gz not found (install from source or copy manually)"
     }
@@ -96,7 +97,7 @@ switch ($Command) {
 
         if (Test-Path $INSTALL_PATH) { Remove-Item -Force $INSTALL_PATH }
         if (Test-Path $VERSION_FILE) { Remove-Item -Force $VERSION_FILE }
-        $drizzleDir = "$INSTALL_DIR\drizzle"
+        $drizzleDir = "$DB_DIR\drizzle"
         if (Test-Path $drizzleDir) { Remove-Item -Recurse -Force $drizzleDir }
         Write-Success "Removed binary and migrations"
         Write-Warn "Database at $DB_DIR kept"
@@ -123,6 +124,10 @@ switch ($Command) {
 
         Write-Host ""
         Write-Host "[v] mayaxl $latest installed!" -ForegroundColor Green
+        Write-Host ""
+        Write-Host "  Binary:         $INSTALL_PATH" -ForegroundColor Cyan
+        Write-Host "  Drizzle:        $DB_DIR\drizzle" -ForegroundColor Cyan
+        Write-Host "  Database:       $DB_DIR\mayaxl.db" -ForegroundColor Cyan
         Write-Host ""
         Write-Host "  Run with:       mayaxl" -ForegroundColor Cyan
         Write-Host "  Update with:    irm https://raw.githubusercontent.com/$REPO/main/install.ps1 | iex" -ForegroundColor Cyan
