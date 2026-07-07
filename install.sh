@@ -18,14 +18,6 @@ success() { echo -e "${GREEN}[✓]${RESET} $1"; }
 warn()    { echo -e "${YELLOW}[!]${RESET} $1"; }
 error()   { echo -e "${RED}[✗]${RESET} $1"; exit 1; }
 
-CMD="${1:-install}"
-
-echo -e "${BOLD}"
-echo "  ┌──────────────────────────────────┐"
-echo "  │   mayaxl installer (Linux/macOS) │"
-echo "  └──────────────────────────────────┘"
-echo -e "${RESET}"
-
 OS=$(uname -s)
 ARCH=$(uname -m)
 
@@ -36,6 +28,14 @@ case "$OS-$ARCH" in
   Darwin-arm64)   BINARY="mayaxl-darwin-arm64";  DB_DIR="$HOME/Library/Application Support/mayaxl" ;;
   *)              error "Unsupported platform: $OS-$ARCH" ;;
 esac
+
+CMD="${1:-install}"
+
+echo -e "${BOLD}"
+echo "  ┌──────────────────────────────────┐"
+echo "  │   mayaxl installer (Linux/macOS) │"
+echo "  └──────────────────────────────────┘"
+echo -e "${RESET}"
 
 fetch_latest() {
   curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
@@ -60,10 +60,11 @@ download_and_install() {
   info "Downloading drizzle migrations..."
   local tmp_drizzle
   tmp_drizzle="$(mktemp)"
+  mkdir -p "$DB_DIR"
   if curl -fsSL --progress-bar -o "$tmp_drizzle" "$drizzle_url" 2>/dev/null; then
-    tar -xzf "$tmp_drizzle" -C "$INSTALL_DIR"
+    tar -xzf "$tmp_drizzle" -C "$DB_DIR"
     rm -f "$tmp_drizzle"
-    success "Migrations extracted to $INSTALL_DIR/drizzle"
+    success "Migrations extracted to $DB_DIR/drizzle"
   else
     warn "drizzle.tar.gz not found (install from source or copy manually)"
   fi
@@ -101,7 +102,7 @@ elif [ "$CMD" = "uninstall" ]; then
   info "Uninstalling mayaxl..."
 
   rm -f "$INSTALL_PATH" "$VERSION_FILE"
-  rm -rf "$INSTALL_DIR/drizzle"
+  rm -rf "$DB_DIR/drizzle"
   success "Removed binary and migrations"
   warn "Database at $DB_DIR kept"
 
